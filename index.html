@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f2ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233f7d5c'/%3E%3C/svg%3E">
+<title>酸奶配比</title>
+<style>
+  :root{
+    --bg:#f5f2ea; --card:#fffefb; --ink:#2b2520; --muted:#6b6357;
+    --line:#e7e0d3; --accent:#3f7d5c; --accent-ink:#2b5b44; --accent-soft:#e8f1ea;
+    --warn:#8f5314; --warn-soft:#fbf0e1; --err:#a2372c; --err-soft:#faeae8;
+    --bar:46px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",
+         "Microsoft YaHei",Roboto,sans-serif;
+    padding:calc(14px + env(safe-area-inset-top))
+            calc(14px + env(safe-area-inset-right))
+            calc(var(--bar) + 22px + env(safe-area-inset-bottom))
+            calc(14px + env(safe-area-inset-left));
+  }
+  .wrap{max-width:480px;margin:0 auto}
+
+  h1{font-size:17px;font-weight:650;margin:2px 0 14px;letter-spacing:.01em}
+  h1 span{color:var(--muted);font-weight:400;font-size:13px;margin-left:6px}
+
+  .card{
+    background:var(--card);border-radius:14px;padding:6px 16px;margin-bottom:12px;
+    border:1px solid rgba(43,37,32,.045);
+  }
+
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#ece7dc;border-radius:12px}
+  .seg button{
+    font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:8px 4px;
+    border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;
+    transition:color .12s;
+  }
+  .seg button.on{background:#fff;color:var(--accent-ink);box-shadow:0 1px 3px rgba(43,37,32,.1)}
+  .seg.sm{width:150px;padding:3px;border-radius:10px}
+  .seg.sm button{font-size:13px;min-height:40px;padding:6px 2px;border-radius:8px}
+  #srcRow{margin-bottom:14px}
+
+  .row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .row:last-of-type{border-bottom:0}
+  .row label{flex:1;min-width:0;font-size:15px;color:#403930}
+  .row input{
+    width:96px;flex:none;text-align:right;font:inherit;font-size:16px;font-weight:650;
+    font-variant-numeric:tabular-nums;color:inherit;
+    padding:9px 10px;border:1.5px solid transparent;border-radius:9px;background:#f4f0e7;
+  }
+  .row input:focus{outline:none;background:#fff;border-color:var(--accent)}
+  .row input.out{border-color:#c98a3a;background:#fdf4e6}
+  .row .unit{width:52px;flex:none;font-size:12px;color:var(--muted)}
+  .row .seg{margin-left:auto}
+
+  .presets{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 10px;margin:0;
+    border-bottom:1px solid var(--line)}
+  .presets button{
+    font:inherit;font-size:12.5px;min-height:36px;padding:6px 11px;border-radius:999px;
+    border:1px dashed #d5ccb9;background:transparent;color:var(--muted);cursor:pointer;
+  }
+  .presets button.on{border-style:solid;border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+  .row.nb{border-bottom:0}
+
+  details{border-top:1px solid var(--line)}
+  .card > details:first-child{border-top:0}
+  summary{
+    list-style:none;cursor:pointer;font-size:13.5px;color:var(--muted);
+    padding:13px 0;display:flex;align-items:center;gap:6px;
+    min-height:46px;user-select:none;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"›";font-size:16px;line-height:1;transition:transform .15s}
+  details[open] summary::before{transform:rotate(90deg)}
+  details[open] summary{color:var(--ink)}
+  .dbody{padding:0 0 14px}
+
+  .hero{padding:16px}
+  .nums{display:flex;align-items:flex-end;gap:14px;margin-bottom:2px}
+  .amt b{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;color:var(--accent)}
+  .amt i{font-style:normal;font-size:14px;font-weight:600;color:var(--muted);margin-left:3px}
+  .amt span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .op{font-size:20px;color:#cdc4b2;padding-bottom:16px}
+  .summary{margin:10px 0 0;font-size:13.5px;color:#544c42;line-height:1.6}
+
+  .note{font-size:13px;line-height:1.55;border-radius:9px;padding:9px 12px;margin-top:10px}
+  .note.ok{background:var(--accent-soft);color:var(--accent-ink)}
+  .note.warn{background:var(--warn-soft);color:var(--warn)}
+  .note.err{background:var(--err-soft);color:var(--err)}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:6px 0;text-align:left;font-weight:400}
+  th{color:var(--muted)}
+  td{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  .formula{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;line-height:1.85;background:#f6f3ec;border-radius:9px;padding:10px 12px;
+    overflow-x:auto;white-space:pre;color:#403930;
+  }
+
+  ol.steps{margin:0;padding-left:18px;font-size:14px;line-height:1.65;color:#403930}
+  ol.steps li{margin-bottom:7px}
+  ol.steps li:last-child{margin-bottom:0}
+
+  .actions{display:flex;gap:8px;margin-top:4px}
+  button.primary{
+    flex:1;font:inherit;font-size:15px;font-weight:650;padding:14px;border-radius:12px;
+    border:0;background:var(--accent);color:#fff;cursor:pointer;
+  }
+  button.primary:active{filter:brightness(.95)}
+  button.ghost{
+    font:inherit;font-size:14px;padding:14px 16px;border-radius:12px;
+    border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;
+  }
+
+  .stickybar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    height:calc(var(--bar) + env(safe-area-inset-bottom));
+    padding:0 calc(12px + env(safe-area-inset-right)) env(safe-area-inset-bottom)
+             calc(12px + env(safe-area-inset-left));
+    font-size:12px;color:var(--muted);
+    background:rgba(255,254,251,.94);
+    -webkit-backdrop-filter:saturate(180%) blur(12px);
+    backdrop-filter:saturate(180%) blur(12px);
+    border-top:1px solid var(--line);
+  }
+  .stickybar b{color:var(--ink);font-size:13.5px;font-variant-numeric:tabular-nums;font-weight:700}
+  .stickybar i{font-style:normal;color:#c3b9a6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>酸奶配比 <span>按蛋白质目标算奶粉</span></h1>
+
+  <div class="seg" id="srcRow" role="group" aria-label="奶源">
+    <button type="button" data-src="powder" class="on" aria-pressed="true">纯奶粉</button>
+    <button type="button" data-src="milk" aria-pressed="false">鲜奶 + 奶粉</button>
+  </div>
+
+  <section class="card">
+    <div class="row" id="rowCm" hidden>
+      <label for="cm">鲜奶蛋白质</label>
+      <input id="cm" type="text" inputmode="decimal" autocomplete="off" value="3.2">
+      <span class="unit">g/100mL</span>
+    </div>
+
+    <div class="row nb">
+      <label for="target">目标蛋白质</label>
+      <input id="target" type="text" inputmode="decimal" autocomplete="off" value="4.2">
+      <span class="unit">g/100mL</span>
+    </div>
+    <div class="presets" data-for="target">
+      <button type="button" data-target="3.2">普通 3.2</button>
+      <button type="button" data-target="4.2">高蛋白 4.2</button>
+      <button type="button" data-target="5.5">希腊式 5.5</button>
+    </div>
+
+    <div class="row nb">
+      <label for="pp">奶粉蛋白质</label>
+      <input id="pp" type="text" inputmode="decimal" autocomplete="off" value="34">
+      <span class="unit">g/100g</span>
+    </div>
+    <div class="presets" data-for="pp">
+      <button type="button" data-pp="26">全脂 26</button>
+      <button type="button" data-pp="34">脱脂 34</button>
+      <button type="button" data-pp="36">高蛋白 36</button>
+    </div>
+
+    <div class="row">
+      <label for="vol" id="volLabel">成品量</label>
+      <input id="vol" type="text" inputmode="decimal" autocomplete="off" value="1000">
+      <span class="unit">mL</span>
+    </div>
+
+    <div class="row">
+      <label id="modeLabel">口径</label>
+      <div class="seg sm" id="modeRow" role="group" aria-labelledby="modeLabel">
+        <button type="button" data-mode="volume" class="on" aria-pressed="true">按成品</button>
+        <button type="button" data-mode="second" id="modeBtn2" aria-pressed="false">按加水</button>
+      </div>
+    </div>
+
+    <details id="advBox">
+      <summary>高级</summary>
+      <div class="dbody">
+        <div class="row">
+          <label for="k">体积系数</label>
+          <input id="k" type="text" inputmode="decimal" autocomplete="off" value="0.75">
+          <span class="unit">mL/g</span>
+        </div>
+        <div class="row">
+          <label for="sugar">加糖</label>
+          <input id="sugar" type="text" inputmode="decimal" autocomplete="off" value="0">
+          <span class="unit">g/100mL</span>
+        </div>
+        <div class="row">
+          <label for="scoop">一平勺</label>
+          <input id="scoop" type="text" inputmode="decimal" autocomplete="off" value="4.5">
+          <span class="unit">g</span>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card hero">
+    <div class="nums">
+      <div class="amt"><b id="rPowder">–</b><i>g</i><span>奶粉</span></div>
+      <div class="op">+</div>
+      <div class="amt"><b id="rLiquid">–</b><i>mL</i><span id="rLiquidCap">水</span></div>
+    </div>
+    <p class="summary" id="summary" aria-live="polite"></p>
+    <div id="noteBox"></div>
+
+    <details>
+      <summary>明细</summary>
+      <div class="dbody">
+        <table>
+          <tr><th>成品总量</th><td id="dTotal">–</td></tr>
+          <tr><th>实际浓度</th><td id="dConc">–</td></tr>
+          <tr><th>蛋白质总量</th><td id="dProtein">–</td></tr>
+          <tr><th>奶粉占比</th><td id="dPct">–</td></tr>
+          <tr><th id="dRatioKey">奶粉 : 水</th><td id="dRatio">–</td></tr>
+          <tr><th>奶粉平勺数</th><td id="dScoop">–</td></tr>
+          <tr><th>成品密度</th><td id="dDensity">–</td></tr>
+          <tr id="rowSugar" hidden><th>加糖</th><td id="dSugar">–</td></tr>
+        </table>
+      </div>
+    </details>
+
+    <details>
+      <summary>计算过程</summary>
+      <div class="dbody"><div class="formula" id="rFormula"></div></div>
+    </details>
+
+    <details id="revBox">
+      <summary>反查</summary>
+      <div class="dbody">
+        <div class="row">
+          <label for="rev" id="revLabel">我有奶粉</label>
+          <input id="rev" type="text" inputmode="decimal" autocomplete="off" value="125">
+          <span class="unit" id="revUnit">g</span>
+        </div>
+        <table>
+          <tr><th id="revAKey">能做出</th><td id="revA">–</td></tr>
+          <tr><th id="revBKey">加水</th><td id="revB">–</td></tr>
+          <tr><th id="revCKey">蛋白质</th><td id="revC">–</td></tr>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>做法</summary>
+      <div class="dbody">
+        <ol class="steps" id="stepsPowder">
+          <li>取一部分水烧开晾到 40–45 °C，奶粉分次撒入搅开。</li>
+          <li>补到目标水量，加糖一起化开。</li>
+          <li>降到 42 °C 接种：市售活菌酸奶 2–5% 或按包装的菌粉。</li>
+          <li>42 °C 发酵 8–10 小时至凝固，冷藏 4 小时以上。</li>
+        </ol>
+        <ol class="steps" id="stepsMilk" hidden>
+          <li>鲜奶加热到 40–45 °C（想更放心可先 85 °C 保温 30 秒再降温）。</li>
+          <li>奶粉分次撒入搅匀，有结块就过筛。</li>
+          <li>加糖一起化开。</li>
+          <li>42 °C 接种：市售活菌酸奶 2–5% 或按包装的菌粉。</li>
+          <li>42 °C 发酵 8–10 小时至凝固，冷藏 4 小时以上。</li>
+        </ol>
+      </div>
+    </details>
+  </section>
+
+  <div class="actions">
+    <button class="primary" id="copyBtn">复制配比</button>
+    <button class="ghost" id="resetBtn">重置</button>
+  </div>
+</div>
+
+<div class="stickybar">
+  <span>奶粉 <b id="sPowder">–</b> g</span>
+  <i>·</i>
+  <span><span id="sLiquidLabel">水</span> <b id="sLiquid">–</b> mL</span>
+  <i>·</i>
+  <span><b id="sConc">–</b> g/100mL</span>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var DEFAULTS = {
+    src:"powder", mode:"volume",
+    target:4.2, cm:3.2, pp:34, vol:1000,
+    k:0.75, sugar:0, scoop:4.5, rev:125
+  };
+  var LIMITS = {
+    target:[0.1,20], cm:[0.5,20], pp:[0.5,100], vol:[50,20000],
+    k:[0,2], sugar:[0,30], scoop:[0.5,30]
+  };
+  var LABELS = {
+    target:"目标蛋白质", cm:"鲜奶蛋白质", pp:"奶粉蛋白质",
+    vol:"成品量", k:"体积系数", sugar:"加糖", scoop:"一平勺"
+  };
+  var NUM_FIELDS = ["target","cm","pp","vol","k","sugar","scoop"];
+  var KEY = "yogurt-calc-v4";
+  var state = Object.assign({}, DEFAULTS);
+  var $ = function(id){ return document.getElementById(id); };
+
+  function num(v, d){
+    var n = Number(v);
+    if (!isFinite(n)) return "–";
+    var m = Math.pow(10, d);
+    var r = Math.round(Math.abs(n) * m + 1e-8) / m * (n < 0 ? -1 : 1);
+    return String(r === 0 ? 0 : r);
+  }
+
+  /* ==========================================================
+     求解核心
+     全站唯一一份代数：正算的两个口径、以及反查，都走这几个函数。
+     每个解法返回 { powder, liquid, finalVol, disp, lines }，
+     其中 lines 就是页面上「计算过程」要显示的文字——由算数的
+     同一处代码生成，改公式时不会和展示脱节。
+     ========================================================== */
+
+  var solve = {
+
+    // 纯奶粉 · 按成品体积（已知成品 V）
+    powderVolume: function(t, pp, V, k){
+      var frac = pp / 100;
+      if (frac <= 0) return { impossible:"奶粉蛋白质必须大于 0" };
+      var protein = t * V / 100;
+      var powder = protein / frac;
+      var water = V - k * powder;
+      if (water < 0) return { impossible:"粉占的体积已经超过成品量，请降低目标浓度或加大成品量" };
+      return {
+        powder: powder, liquid: water, finalVol: V, disp: k * powder,
+        lines: [
+          "蛋白总量 = " + num(t,1) + "×" + num(V,0) + "÷100 = " + num(protein,1) + " g",
+          "奶粉 = " + num(protein,1) + " ÷ " + num(pp,1) + "% = " + num(powder,1) + " g",
+          "奶粉体积 = " + num(k,2) + "×" + num(powder,1) + " = " + num(k*powder,1) + " mL",
+          "水 = " + num(V,0) + " − " + num(k*powder,1) + " = " + num(water,0) + " mL"
+        ]
+      };
+    },
+
+    // 纯奶粉 · 按加水量（已知水 W）
+    powderWater: function(t, pp, W, k){
+      var frac = pp / 100;
+      if (frac <= 0) return { impossible:"奶粉蛋白质必须大于 0" };
+      var den = frac - t * k / 100;
+      if (den <= 1e-9) return { impossible:"奶粉的蛋白质抵不上它占的体积，请调小体积系数或降低目标" };
+      var powder = (t * W / 100) / den;
+      var finalVol = W + k * powder;
+      return {
+        powder: powder, liquid: W, finalVol: finalVol, disp: k * powder,
+        lines: [
+          "水固定 " + num(W,0) + " mL，成品 = W + k·x，按浓度反解：",
+          "  x = (t·W/100) ÷ (p − t·k/100)",
+          "    = " + num(t*W/100,1) + " ÷ (" + num(frac,4) + " − " + num(t*k/100,4) + ") = " + num(powder,1) + " g",
+          "  成品 = " + num(W,0) + " + " + num(k*powder,1) + " = " + num(finalVol,0) + " mL"
+        ]
+      };
+    },
+
+    // 纯奶粉 · 反查（已知粉 x）
+    powderOf: function(t, pp, x, k){
+      var frac = pp / 100;
+      if (frac <= 0 || t <= 0) return { impossible:"参数无效" };
+      var protein = x * frac;
+      var finalVol = protein / t * 100;
+      return {
+        powder: x, liquid: Math.max(0, finalVol - k * x),
+        finalVol: finalVol, disp: k * x, protein: protein
+      };
+    },
+
+    // 鲜奶 · 按成品体积（已知成品 V）
+    milkVolume: function(t, cm, pp, V, k){
+      var p = pp / 100;
+      if (p <= 0) return { impossible:"奶粉蛋白质必须大于 0" };
+      var den = p * 100 - k * cm;
+      if (den <= 1e-9) return { impossible:"奶粉的蛋白质抵不上它占的体积，请调小体积系数或降低目标" };
+      var x = V * (t - cm) / den;
+      var M = V - k * x;
+      if (M < 0) return { impossible:"奶粉要占 " + num(k*x,0) + " mL，超过 " + num(V,0) + " mL 的成品量" };
+      return {
+        powder: x, liquid: M, finalVol: V, disp: k * x,
+        lines: [
+          "鲜奶 " + num(cm,1) + " g/100mL 自带蛋白，只补差额：",
+          "  M·c/100 + x·p/100 = t·V/100   且   V = M + k·x",
+          "  定 V = " + num(V,0) + " mL：x = V(t−c)/(p−k·c)",
+          "    = " + num(V,0) + "×" + num(t-cm,1) + " ÷ (" + num(pp,1) + " − " +
+            num(k,2) + "×" + num(cm,1) + ") = " + num(x,1) + " g",
+          "  M = " + num(V,0) + " − " + num(k,2) + "×" + num(x,1) + " = " + num(M,0) + " mL 鲜奶"
+        ]
+      };
+    },
+
+    // 鲜奶 · 按鲜奶量（已知 M）——「按鲜奶」口径与反查共用同一份解
+    milkOf: function(t, cm, pp, M, k){
+      var p = pp / 100;
+      if (p <= 0) return { impossible:"奶粉蛋白质必须大于 0" };
+      if (t <= cm + 1e-9) return {
+        powder: 0, liquid: M, finalVol: M, disp: 0, enough: true,
+        lines: ["鲜奶 " + num(cm,1) + " g/100mL 已不低于目标 " + num(t,1) + "，不需加粉"]
+      };
+      var den = p * 100 - t * k;
+      if (den <= 1e-9) return { impossible:"体积系数太大，这类奶粉撑不起这个浓度" };
+      var x = M * (t - cm) / den;
+      var V = M + k * x;
+      return {
+        powder: x, liquid: M, finalVol: V, disp: k * x,
+        lines: [
+          "鲜奶 " + num(cm,1) + " g/100mL 自带蛋白，只补差额：",
+          "  M·c/100 + x·p/100 = t·V/100   且   V = M + k·x",
+          "  定 M = " + num(M,0) + " mL：x = M(t−c)/(p−t·k)",
+          "    = " + num(M,0) + "×" + num(t-cm,1) + " ÷ (" + num(pp,1) + " − " +
+            num(k,2) + "×" + num(t,1) + ") = " + num(x,1) + " g",
+          "  成品 = " + num(M,0) + " + " + num(k*x,1) + " = " + num(V,0) + " mL"
+        ]
+      };
+    }
+  };
+
+  /* ---------- 派生量：所有展示用的指标只在这里算一次 ---------- */
+
+  function derive(s, r){
+    var milk = s.src === "milk";
+    var frac = s.pp / 100;
+    var fromMilk = milk ? r.liquid * s.cm / 100 : 0;
+    var fromPowder = r.powder * frac;
+    var sugarG = s.sugar * r.finalVol / 100;
+    var liquidMass = milk ? r.liquid * 1.03 : r.liquid;   // 鲜奶密度 1.03 g/mL
+    var massTotal = liquidMass + r.powder + sugarG;
+
+    return {
+      src: milk ? "milk" : "powder",
+      powder: r.powder, liquid: r.liquid, finalVol: r.finalVol, disp: r.disp,
+      proteinTotal: fromMilk + fromPowder,
+      proteinFromMilk: fromMilk, proteinFromPowder: fromPowder,
+      sugarG: sugarG, massTotal: massTotal,
+      powderPct: massTotal > 0 ? r.powder / massTotal * 100 : 0,
+      conc: r.finalVol > 0 ? (fromMilk + fromPowder) / r.finalVol * 100 : 0,
+      density: r.finalVol > 0 ? massTotal / r.finalVol : 0,
+      scoops: r.powder / s.scoop,
+      enoughAlready: !!r.enough,
+      ratioKey: milk ? "每 100mL 鲜奶加粉" : "奶粉 : 水",
+      ratioText: milk
+        ? num(r.liquid > 0 ? r.powder / r.liquid * 100 : 0, 1) + " g"
+        : "1 : " + num(r.liquid > 0 ? r.liquid / r.powder : 0, 1),
+      lines: r.lines || []
+    };
+  }
+
+  function calc(s){
+    var raw;
+    if (s.src === "milk"){
+      raw = s.mode === "volume"
+        ? solve.milkVolume(s.target, s.cm, s.pp, s.vol, s.k)
+        : solve.milkOf(s.target, s.cm, s.pp, s.vol, s.k);
+    } else {
+      raw = s.mode === "volume"
+        ? solve.powderVolume(s.target, s.pp, s.vol, s.k)
+        : solve.powderWater(s.target, s.pp, s.vol, s.k);
+    }
+    if (raw.impossible) return raw;
+    if (raw.powder > 10 * Math.max(raw.liquid, 1)) {
+      return { impossible:"接近无解：算出的用量大得离谱，请检查目标浓度和体积系数" };
+    }
+    return derive(s, raw);
+  }
+
+  // 反查：给定手上的粉/奶，求另一头
+  function reverse(s, rev){
+    if (s.src === "milk"){
+      var r = solve.milkOf(s.target, s.cm, s.pp, rev, s.k);
+      if (r.impossible) return { a:"–", b:"–", c:"–" };
+      return {
+        a: num(r.powder, 1) + " g",
+        b: num(r.finalVol, 0) + " mL",
+        c: num(rev * s.cm / 100 + r.powder * s.pp / 100, 1) + " g"
+      };
+    }
+    var x = solve.powderOf(s.target, s.pp, rev, s.k);
+    if (x.impossible) return { a:"–", b:"–", c:"–" };
+    return {
+      a: num(x.finalVol, 0) + " mL",
+      b: num(x.liquid, 0) + " mL",
+      c: num(x.protein, 1) + " g"
+    };
+  }
+
+  /* ---------- 存取 ---------- */
+
+  function load(){
+    var o;
+    try { o = JSON.parse(localStorage.getItem(KEY) || "{}"); }
+    catch(e){ o = {}; }
+    if (!o || typeof o !== "object") o = {};
+    Object.keys(DEFAULTS).forEach(function(k){
+      if (o[k] === undefined || o[k] === null) return;
+      var v = o[k];
+      if (k === "src")  return state.src  = (v === "milk") ? "milk" : "powder";
+      if (k === "mode") return state.mode = (v === "second") ? "second" : "volume";
+      var n = parseFloat(v);
+      if (!isFinite(n)) return;
+      if (LIMITS[k]) n = Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], n));
+      state[k] = n;
+    });
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+  }
+
+  /* ---------- 输入 ---------- */
+
+  function readInputs(){
+    var bad = null;
+    NUM_FIELDS.forEach(function(id){
+      var el = $(id), raw = el.value.trim();
+      if (raw === ""){ el.classList.remove("out"); return; }
+      var n = parseFloat(raw.replace(",", "."));
+      if (!isFinite(n)){ el.classList.remove("out"); return; }
+      var lo = LIMITS[id][0], hi = LIMITS[id][1];
+      var v = Math.min(hi, Math.max(lo, n));
+      if (Math.abs(v - n) > 1e-9){
+        el.classList.add("out");
+        if (!bad) bad = id;
+      } else {
+        el.classList.remove("out");
+      }
+      state[id] = v;
+    });
+    return bad;
+  }
+
+  function normalizeFields(){
+    NUM_FIELDS.forEach(function(id){
+      $(id).value = state[id];
+      $(id).classList.remove("out");
+    });
+  }
+
+  /* ---------- 界面 ---------- */
+
+  function syncSegs(){
+    document.querySelectorAll('.presets[data-for="target"] button').forEach(function(b){
+      b.classList.toggle("on", Math.abs(+b.dataset.target - state.target) < 0.05);
+    });
+    document.querySelectorAll('.presets[data-for="pp"] button').forEach(function(b){
+      b.classList.toggle("on", Math.abs(+b.dataset.pp - state.pp) < 0.05);
+    });
+    document.querySelectorAll("#modeRow button").forEach(function(b){
+      var on = b.dataset.mode === state.mode;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    document.querySelectorAll("#srcRow button").forEach(function(b){
+      var on = b.dataset.src === state.src;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  function applyModeUI(){
+    var milk = state.src === "milk";
+    var second = state.mode === "second";
+
+    $("rowCm").hidden = !milk;
+    $("volLabel").textContent = milk ? (second ? "鲜奶用量" : "成品量")
+                                     : (second ? "加水量" : "成品量");
+    $("modeBtn2").textContent = milk ? "按鲜奶" : "按加水";
+    $("rLiquidCap").textContent = milk ? "鲜奶" : "水";
+    $("sLiquidLabel").textContent = milk ? "鲜奶" : "水";
+
+    $("revLabel").textContent = milk ? "我有鲜奶" : "我有奶粉";
+    $("revUnit").textContent = milk ? "mL" : "g";
+    $("revAKey").textContent = milk ? "需要加奶粉" : "能做出";
+    $("revBKey").textContent = milk ? "成品总量" : "加水";
+    $("revCKey").textContent = milk ? "蛋白质总量" : "蛋白质";
+
+    $("stepsPowder").hidden = milk;
+    $("stepsMilk").hidden = !milk;
+  }
+
+  function clearResults(){
+    ["rPowder","rLiquid","dTotal","dConc","dProtein","dPct","dRatio","dScoop",
+     "dDensity","dSugar","sPowder","sLiquid","sConc",
+     "revA","revB","revC"].forEach(function(id){ $(id).textContent = "–"; });
+    $("summary").textContent = "";
+    $("rFormula").textContent = "";
+    $("rowSugar").hidden = true;
+    showNote(null);
+  }
+
+  // 提示条：用 DOM 构造，不拼 HTML
+  function showNote(kind, text){
+    var box = $("noteBox");
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (!kind) return;
+    var d = document.createElement("div");
+    d.className = "note " + kind;
+    d.textContent = text;
+    box.appendChild(d);
+  }
+
+  function render(){
+    var badField = readInputs();
+    save();
+    syncSegs();
+    applyModeUI();
+
+    var s = state;
+    var r = calc(s);
+
+    if (r.impossible){
+      clearResults();
+      showNote("err", r.impossible + "。");
+      return;
+    }
+
+    $("rPowder").textContent = num(r.powder, 1);
+    $("rLiquid").textContent = num(r.liquid, 0);
+    $("dTotal").textContent = num(r.finalVol, 0) + " mL";
+    $("dConc").textContent = num(r.conc, 2) + " g/100mL";
+    $("dProtein").textContent = num(r.proteinTotal, 1) + " g";
+    $("dPct").textContent = num(r.powderPct, 1) + " %";
+    $("dRatioKey").textContent = r.ratioKey;
+    $("dRatio").textContent = r.ratioText;
+    $("dScoop").textContent = num(r.scoops, 1) + " 勺";
+    $("dDensity").textContent = num(r.density, 3) + " g/mL";
+
+    if (r.sugarG > 0.05){
+      $("rowSugar").hidden = false;
+      $("dSugar").textContent = num(r.sugarG, 1) + " g";
+    } else {
+      $("rowSugar").hidden = true;
+    }
+
+    // 摘要
+    $("summary").textContent = (s.mode === "volume")
+      ? "成品 " + num(r.finalVol, 0) + " mL · " + num(r.conc, 2) + " g/100mL"
+      : (r.src === "milk" ? "鲜奶 " : "水 ") + num(s.vol, 0) + " mL → 成品 " +
+        num(r.finalVol, 0) + " mL（多出 " + num(r.finalVol - s.vol, 0) + " mL）";
+
+    // 提示：只显示一条，越界输入优先
+    if (badField){
+      showNote("warn", "「" + LABELS[badField] + "」超出范围，已按 " +
+        num(state[badField], badField === "pp" ? 1 : 2) + " 计算。");
+    } else if (r.src === "milk" && r.enoughAlready){
+      showNote("ok", "鲜奶 " + num(s.cm, 1) + " g/100mL 已经不低于目标，直接发酵就行，不用加奶粉。");
+    } else if (r.src === "milk" && r.powderPct > 12){
+      showNote("warn", "奶粉占 " + num(r.powderPct, 1) + "%，已经主导配方，奶粉味会偏重。");
+    } else if (r.src === "milk"){
+      showNote("ok", "蛋白来自鲜奶 " + num(r.proteinFromMilk, 1) + " g、奶粉 " +
+        num(r.proteinFromPowder, 1) + " g。");
+    } else if (r.powderPct > 20){
+      showNote("warn", "奶粉占 " + num(r.powderPct, 1) + "%，偏高：不好溶、可能发苦，分 3 次撒入。");
+    } else if (r.powderPct < 8){
+      showNote("warn", "奶粉只占 " + num(r.powderPct, 1) + "%，偏稀：可能凝不住，确认奶粉蛋白质是否填对。");
+    } else {
+      showNote(null);
+    }
+
+    // 计算过程：解法自带的行 + 一条独立校验
+    var lines = r.lines.slice();
+    lines.push("", "独立校验（密度）",
+      "  质量 " + num(r.massTotal, 0) + " g ÷ 成品 " + num(r.finalVol, 0) + " mL",
+      "  = " + num(r.density, 3) + " g/mL  （酸奶约 1.03）");
+    $("rFormula").textContent = lines.join("\n");
+
+    // 反查
+    var revRaw = parseFloat($("rev").value.replace(",", "."));
+    var rev = isFinite(revRaw) ? Math.min(20000, Math.max(1, revRaw)) : state.rev;
+    state.rev = rev;
+    var back = reverse(s, rev);
+    $("revA").textContent = back.a;
+    $("revB").textContent = back.b;
+    $("revC").textContent = back.c;
+
+    // 底栏
+    $("sPowder").textContent = num(r.powder, 1);
+    $("sLiquid").textContent = num(r.liquid, 0);
+    $("sConc").textContent = num(r.conc, 2);
+    save();
+  }
+
+  /* ---------- 事件 ---------- */
+
+  NUM_FIELDS.forEach(function(id){
+    $(id).addEventListener("input", render);
+    $(id).addEventListener("change", function(){ render(); normalizeFields(); render(); });
+  });
+  $("rev").addEventListener("input", render);
+  $("rev").addEventListener("change", function(){
+    var v = parseFloat($("rev").value.replace(",", "."));
+    $("rev").value = isFinite(v) ? Math.min(20000, Math.max(1, v)) : state.rev;
+    render();
+  });
+
+  document.querySelectorAll(".presets button").forEach(function(b){
+    b.addEventListener("click", function(){
+      if (b.dataset.target) $("target").value = b.dataset.target;
+      if (b.dataset.pp)     $("pp").value = b.dataset.pp;
+      render();
+    });
+  });
+
+  $("modeRow").addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if (!b) return;
+    state.mode = b.dataset.mode;
+    render();
+  });
+
+  $("srcRow").addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (state.src === b.dataset.src) return;
+    state.src = b.dataset.src;
+    state.rev = state.src === "milk" ? 1000 : 125;
+    $("rev").value = state.rev;
+    render();
+  });
+
+  $("copyBtn").addEventListener("click", function(){
+    var s = state, r = calc(s);
+    if (r.impossible) return;
+    var milk = s.src === "milk";
+    var lines = milk
+      ? ["鲜奶酸奶配比",
+         "目标 " + num(s.target, 1) + " g/100mL｜鲜奶 " + num(s.cm, 1) + "｜奶粉 " + num(s.pp, 1) + " g/100g",
+         "鲜奶 " + num(r.liquid, 0) + " mL + 奶粉 " + num(r.powder, 1) + " g",
+         r.sugarG > 0.05 ? "糖 " + num(r.sugarG, 1) + " g" : null,
+         "成品 " + num(r.finalVol, 0) + " mL｜" + num(r.conc, 2) + " g/100mL"]
+      : ["奶粉酸奶配比",
+         "目标 " + num(s.target, 1) + " g/100mL｜奶粉 " + num(s.pp, 1) + " g/100g",
+         "奶粉 " + num(r.powder, 1) + " g + 水 " + num(r.liquid, 0) + " mL",
+         r.sugarG > 0.05 ? "糖 " + num(r.sugarG, 1) + " g" : null,
+         "成品 " + num(r.finalVol, 0) + " mL｜" + num(r.conc, 2) + " g/100mL"];
+    var text = lines.filter(Boolean).join("\n");
+    var btn = $("copyBtn"), timer = null;
+
+    function done(ok){
+      btn.textContent = ok ? "已复制" : "复制失败";
+      clearTimeout(timer);
+      timer = setTimeout(function(){ btn.textContent = "复制配比"; }, 1400);
+    }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch(e){}
+      document.body.removeChild(ta);
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+    } else { fallback(); }
+  });
+
+  $("resetBtn").addEventListener("click", function(){
+    state = Object.assign({}, DEFAULTS);
+    normalizeFields();
+    $("rev").value = DEFAULTS.rev;
+    $("advBox").open = false;
+    render();
+  });
+
+  load();
+  NUM_FIELDS.forEach(function(id){ $(id).value = state[id]; });
+  $("rev").value = state.rev;
+  render();
+})();
+</script>
+</body>
+</html>
